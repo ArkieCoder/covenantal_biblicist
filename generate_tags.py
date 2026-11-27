@@ -12,6 +12,11 @@ ARTICLES_DIR = SCRIPT_DIR / "articles"
 TAGS_DIR = SCRIPT_DIR / "tags"
 
 
+def tag_slug(tag):
+    """URL slug for a tag; shared with the sitemap generator."""
+    return tag.replace(' ', '-').lower()
+
+
 def collect_tags():
     """Collect all tags and their articles."""
     tags = {}
@@ -62,7 +67,8 @@ def generate_tag_pages(tags):
     html = tag_index_template.render(
         tags=[{'name': t, 'count': len(tags[t])} for t in tag_names],
         build_id=build_id,
-        build_iso=build_iso
+        build_iso=build_iso,
+        site_url=os.environ.get("SITE_URL", "https://covenantalbiblicist.unitedentropy.com")
     )
     TAGS_DIR.mkdir(exist_ok=True)
     (TAGS_DIR / "index.html").write_text(html)
@@ -71,13 +77,14 @@ def generate_tag_pages(tags):
     # Generate per-tag pages
     tag_page_template = env.get_template("tag-page-template.html.j2")
     for tag_name in tag_names:
-        tag_dir = TAGS_DIR / tag_name.replace(' ', '-').lower()
+        tag_dir = TAGS_DIR / tag_slug(tag_name)
         tag_dir.mkdir(exist_ok=True)
         html = tag_page_template.render(
             tag=tag_name,
             articles=tags[tag_name],
             build_id=build_id,
-            build_iso=build_iso
+            build_iso=build_iso,
+            site_url=os.environ.get("SITE_URL", "https://covenantalbiblicist.unitedentropy.com")
         )
         (tag_dir / "index.html").write_text(html)
         print(f"Generated tags/{tag_dir.name}/index.html ({len(tags[tag_name])} articles)")

@@ -22,6 +22,7 @@
 ├── render_template.py                # Jinja2 article template renderer
 ├── generate_index.py                 # Root index.html generator
 ├── generate_tags.py                  # Tag index + per-tag page generator
+├── generate_syndication.py           # RSS feed, sitemap, robots.txt (uses pandoc)
 ├── generate_og_images.py             # OG cards, FB cover + profile picture (Pillow)
 ├── article-template.html.j2          # Per-article PDF viewer template
 ├── index-template.html.j2            # Root index template (search/sort/cards)
@@ -43,6 +44,9 @@
 ├── fonts/                            # Bundled fonts (Copperplate, Palatino, CMU/LM)
 ├── _site/                            # Assembled site for deployment (gitignored)
 ├── tags/                             # Generated tag pages (committed by CI)
+├── feed.xml                          # Generated RSS feed (committed by CI)
+├── sitemap.xml                       # Generated sitemap (committed by CI)
+├── robots.txt                        # Generated robots file (committed by CI)
 ├── .github/workflows/
 │   ├── deploy.yml                    # Deploy to GitHub Pages on push to master
 │   └── pr-check.yml                  # Matrix build on PRs
@@ -71,6 +75,7 @@ Each variant gets its own pdflatex triple-pass + biber cycle.
 After article builds, `build.sh` runs:
 - `generate_index.py` → `index.html`
 - `generate_tags.py` → `tags/index.html` + `tags/{tag}/index.html`
+- `generate_syndication.py` → `feed.xml` + `sitemap.xml` + `robots.txt`
 - `assemble_site()` → copies everything into `_site/`
 
 ### Build Script Internals
@@ -154,7 +159,25 @@ Mobile/tablet variants share the same geometry as desktop (`base.tex` default `\
 - TeX distribution (TeX Live/MacTeX): `pdflatex`, `biber`, `tufte-handout`, all packages
 - Python 3: `pikepdf`, `jinja2`, `pyyaml`, `Pillow`
 - `ghostscript` (for bounding box detection)
-- CI (`texlive/texlive:latest` / Debian) installs Python deps via OS packages: `python3-pil`, `python3-yaml`, `python3-jinja2`, `python3-pikepdf` (avoids pip/source-build issues across changing Python versions)
+- `pandoc` (LaTeX → HTML for the RSS feed's full-text items)
+- CI (`texlive/texlive:latest` / Debian) installs Python deps via OS packages: `python3-pil`, `python3-yaml`, `python3-jinja2`, `python3-pikepdf`, plus `pandoc` (avoids pip/source-build issues across changing Python versions)
+
+## Syndication and Search Metadata
+
+### `generate_syndication.py`
+- Runs after `generate_index.py`/`generate_tags.py` in `build.sh`; writes `feed.xml`, `sitemap.xml`, `robots.txt` at the repo root, and `assemble_site()` copies them into `_site/`
+- Reuses `collect_articles()` and `collect_tags()`/`tag_slug()` from the other generators: published-only, so drafts never appear. `SITE_URL` defaults as in `render_template.py`; all feed/sitemap URLs are absolute
+- `feed.xml`: RSS 2.0 with `atom:link rel="self"`, one item per published article (newest first), the article page in the item's `<link>`, RFC-822 `<pubDate>` from metadata, `<description>` = plain-text abstract, `<category>` per tag, and `<content:encoded>` containing summary HTML and article HTML only. PDF links are excluded from the feed
+- **Footnotes, sidenotes, and citations are omitted entirely from feed bodies**: `\footnote`, `\footcite`, `\cite`, `\scriptref`, and `\biblever` are stripped from the in-memory source with `strip_command()` (balanced braces). There is no standard RSS/Atom data structure for footnotes; full bibliographic and scriptural detail stays in the PDF
+- Full text is converted with `pandoc -f latex -t html --wrap=none` against an *in-memory copy* of `main.tex` — article sources are never modified. Normalization defines `\backslashbox` (from the article-local `diagbox` package), drops the abstract, unwraps `fullwidth`/`resizebox` so tables survive, removes `\tag` (labels are repeated in the prose), and flattens `\\` **only inside math regions** (tabular rows need it). Pandoc warnings are logged but are not fatal
+- `sitemap.xml`: sitemap 0.9 covering root, `/about.html`, published article pages, `/tags/`, and every tag page; `<lastmod>` comes from metadata dates; PDFs are excluded
+- `robots.txt`: `Allow: /` plus a `Sitemap:` URL
+- Accepts an optional output directory for scratch validation: `python3 generate_syndication.py /tmp/syndication-check`
+
+### Feed discovery
+- All five HTML templates include `<link rel="alternate" type="application/rss+xml" title="Covenantal Biblicist" href="{{ site_url }}/feed.xml">`
+- `generate_index.py` and `generate_tags.py` now pass `site_url` to their templates — this also fixes the root page's previously relative `og:url`/canonical; tag pages gained canonical links
+- `deploy.yml` must include `feed.xml sitemap.xml robots.txt` in its explicit `git add` list, or `git pull --rebase` will abort on unstaged generated files (see CI/CD)
 
 ## Open Graph Preview Images
 
@@ -375,9 +398,9 @@ Both patterns live in `articles/the_sum_of_coins/main.tex` and are reusable:
 - `concurrency: deploy-master` (no cancel-in-progress) serializes deploy runs
 - Runs in `texlive/texlive:latest` Docker container (has pdflatex, biber, Ghostscript, Python)
 - `ADOBE_CLIENT_ID` injected from GitHub secret
-- Python deps installed via OS packages: `python3-pil`, `python3-yaml`, `python3-jinja2`, `python3-pikepdf`
+- Python deps installed via OS packages: `python3-pil`, `python3-yaml`, `python3-jinja2`, `python3-pikepdf`, plus `pandoc` for the feed generator
 - Builds all articles, runs Pagefind for search indexing
-- Commits built artifacts back to repo with `[skip ci]`: `articles/*/*.pdf`, `articles/*/*.html`, `index.html`, `tags/`, `assets/og/`, `assets/fb/`
+- Commits built artifacts back to repo with `[skip ci]`: `articles/*/*.pdf`, `articles/*/*.html`, `index.html`, `tags/`, `assets/og/`, `assets/fb/`, `feed.xml`, `sitemap.xml`, `robots.txt`
 - **Every build output must be in that `git add` list.** `git pull --rebase` refuses to run on a dirty worktree, so an unstaged generated file fails the step with the opaque `error: cannot pull with rebase: You have unstaged changes` (exit 128) rather than naming the file. `assets/` was missing from the list from the workflow's creation until 2026-11-12; it only started mattering once `generate_og_images.py` was repaired, because before that the generator was dying silently and the PNGs never changed
 - A `git status --porcelain` runs just before the `git add` for exactly this reason — if the step ever fails again, that line names the culprit
 - `assets/` churns by design: CI installs Debian's `python3-pil` (12.x, from Debian *testing*) while local builds use Pillow 11.x, and `optimize=True` in `generate_og_images.py` re-deflates the PNGs with whatever zlib the platform ships. The first CI run after a local build therefore commits a binary-only diff for those files. Verified 2026-11-12: all six PNGs were **pixel-identical** across the Pillow 11 → 12 commit — only the compressed bytes changed
@@ -391,8 +414,8 @@ Both patterns live in `articles/the_sum_of_coins/main.tex` and are reusable:
 ### `pr-check.yml`
 - Triggers on PRs to `master` with `types: [opened, synchronize, reopened]`
 - Uses `dorny/paths-filter` for shared files and `git diff` for changed `articles/*`; matrix builds only affected articles (or all if shared files change)
-- Shared-path filter includes build/infra inputs such as `build.sh`, `base.tex`, `set-cropbox.py`, templates, generators, and `css/style.css`
-- Python deps installed via OS packages: `python3-pil`, `python3-yaml`, `python3-jinja2`, `python3-pikepdf`
+- Shared-path filter includes build/infra inputs such as `build.sh`, `base.tex`, `set-cropbox.py`, templates, generators (including `generate_syndication.py`), `about.html.j2`, and `css/style.css`
+- Python deps installed via OS packages: `python3-pil`, `python3-yaml`, `python3-jinja2`, `python3-pikepdf`, plus `pandoc`
 - Matrix/`if:` logic must use valid GitHub Actions expressions (e.g., `fromJson(...).include[0] != null`) and a proper matrix shape like `{"include":[{"article":"..."}]}`; invalid expressions (e.g., JQ-style `| length`) can cause GitHub to report spurious 0s push runs with “workflow file issue”
 - Runs Pagefind for search indexing
 

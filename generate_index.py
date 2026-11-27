@@ -176,7 +176,8 @@ def generate_index(articles, tags):
         articles=json.dumps(articles, default=str),
         tags=json.dumps(tags, default=str),
         build_id=build_id,
-        build_iso=build_iso
+        build_iso=build_iso,
+        site_url=os.environ.get("SITE_URL", "https://covenantalbiblicist.unitedentropy.com")
     )
     (SCRIPT_DIR / "index.html").write_text(html)
     print(f"Generated index.html ({len(articles)} articles, {len(tags)} tags)")

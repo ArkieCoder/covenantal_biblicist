@@ -25,7 +25,7 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update && apt-get install -y \
-            python3-pil python3-yaml python3-jinja2 python3-pikepdf
+            python3-pil python3-yaml python3-jinja2 python3-pikepdf pandoc
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -42,7 +42,8 @@ jobs:
           # output fails loudly here instead of surfacing later as the opaque
           # "cannot pull with rebase: You have unstaged changes" below.
           git status --porcelain
-          git add articles/*/*.pdf articles/*/*.html index.html tags/ assets/og/ assets/fb/
+          git add articles/*/*.pdf articles/*/*.html index.html tags/ assets/og/ assets/fb/ \
+            feed.xml sitemap.xml robots.txt
           git diff --cached --quiet && echo "No changes to commit" && exit 0
           git commit -m "ci: update built artifacts [skip ci]"
           git fetch origin master

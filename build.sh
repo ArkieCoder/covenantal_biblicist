@@ -92,8 +92,13 @@ assemble_site() {
     cp -r "$SCRIPT_DIR/assets" "$SITE_DIR/"
   fi
 
-  # Copy root index
+  # Copy root index and syndication files
   cp "$SCRIPT_DIR/index.html" "$SITE_DIR/"
+  for f in feed.xml sitemap.xml robots.txt; do
+    if [ -f "$SCRIPT_DIR/$f" ]; then
+      cp "$SCRIPT_DIR/$f" "$SITE_DIR/"
+    fi
+  done
 
   # Render and copy about page
   "$RENDER" "$SCRIPT_DIR" "about.html.j2" "" > "$SITE_DIR/about.html"
@@ -141,6 +146,7 @@ fi
 # Generate index and tag pages
 python3 "$SCRIPT_DIR/generate_index.py"
 python3 "$SCRIPT_DIR/generate_tags.py"
+python3 "$SCRIPT_DIR/generate_syndication.py"
 
 # Assemble site for deployment
 assemble_site

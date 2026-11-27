@@ -29,7 +29,9 @@ jobs:
               - 'render_template.py'
               - 'generate_index.py'
               - 'generate_tags.py'
+              - 'generate_syndication.py'
               - 'index-template.html.j2'
+              - 'about.html.j2'
               - 'tag-index-template.html.j2'
               - 'tag-page-template.html.j2'
               - 'css/style.css'
@@ -64,7 +66,7 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update && apt-get install -y \
-            python3-pil python3-yaml python3-jinja2 python3-pikepdf
+            python3-pil python3-yaml python3-jinja2 python3-pikepdf pandoc
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
