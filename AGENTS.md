@@ -222,6 +222,7 @@ Renders Jinja2 article template. Reads `metadata.yaml` and passes:
 - `adobe_client_id` — from `ADOBE_CLIENT_ID` env var, fallback `bd4cb7ccbcdc4940adb98b75683d410a`
 - `build_id` — from `BUILD_ID` env var (epoch seconds)
 - `build_iso` — human-readable ISO timestamp derived from `build_id`
+- Prints the rendered HTML to **stdout**; it does not write the file. Use it to verify a template edit without touching the tree: `BUILD_ID=$(date +%s) python3 render_template.py . article-template.html.j2 <article>`
 
 ### Article Template (`article-template.html.j2`)
 - Loads shared CSS from `../../css/style.css`
@@ -232,6 +233,9 @@ Renders Jinja2 article template. Reads `metadata.yaml` and passes:
   - `600-1023px` → embedtablet variant
   - `≥1023px` → embed variant
 - **The PDF URL is absolute** (`{{ site_url }}{{ page_path }}{{ article_name }}-<variant>.pdf`), not relative. The Adobe viewer downloads the PDF from inside its own HTTPS iframe, so on a page reached over plain HTTP a relative URL becomes an HTTP fetch from an HTTPS origin and is blocked as mixed content — the embed renders blank while the Print icon still works. GitHub Pages also has **Enforce HTTPS** on (`https_enforced: true`), which 301s `http://` to `https://`; the absolute URL is the second line of defence. Do not "simplify" it back to a relative path
+- GitHub Pages serves the PDFs with `access-control-allow-origin: *` and `accept-ranges: bytes`, satisfying Adobe's URL-fetch requirements. If a PDF still fails **over HTTPS**, the next suspect is Adobe's per-domain client-ID authorization ("This application domain ... is not authorized"), not the protocol
+- `www.covenantalbiblicist.unitedentropy.com` does not resolve, so there is no second domain to register with Adobe
+- Enforce HTTPS can be checked with `gh api repos/{owner}/{repo}/pages --jq '.https_enforced'` and enabled with `gh api -X PUT repos/{owner}/{repo}/pages -F https_enforced=true`. The setting does not take effect instantly at the edge: previously cached URLs keep serving `200` for up to `max-age=600` (`X-Cache: HIT`, `Age:`). Wait for expiry before concluding it failed
 - Footer bar (`#footer-bar`): 100px fixed bar with gradient
   - Left: "Covenantal Biblicist" title (links to index, appears on scroll)
   - Right: Icon row — Print (opens PDF), Email (dropdown: mailto + Gmail), Facebook, X
@@ -376,7 +380,9 @@ Both patterns live in `articles/the_sum_of_coins/main.tex` and are reusable:
 - Commits built artifacts back to repo with `[skip ci]`: `articles/*/*.pdf`, `articles/*/*.html`, `index.html`, `tags/`, `assets/og/`, `assets/fb/`
 - **Every build output must be in that `git add` list.** `git pull --rebase` refuses to run on a dirty worktree, so an unstaged generated file fails the step with the opaque `error: cannot pull with rebase: You have unstaged changes` (exit 128) rather than naming the file. `assets/` was missing from the list from the workflow's creation until 2026-11-12; it only started mattering once `generate_og_images.py` was repaired, because before that the generator was dying silently and the PNGs never changed
 - A `git status --porcelain` runs just before the `git add` for exactly this reason — if the step ever fails again, that line names the culprit
-- `assets/` can churn by design: CI installs Debian's `python3-pil` (12.x, from Debian *testing*) while local builds use Pillow 11.x, and `optimize=True` in `generate_og_images.py` re-deflates the PNGs with whatever zlib the platform ships. So the first CI run after a local build may commit a binary-only diff for those files. Confirm the pixels match before assuming it is only encoding
+- `assets/` churns by design: CI installs Debian's `python3-pil` (12.x, from Debian *testing*) while local builds use Pillow 11.x, and `optimize=True` in `generate_og_images.py` re-deflates the PNGs with whatever zlib the platform ships. The first CI run after a local build therefore commits a binary-only diff for those files. Verified 2026-11-12: all six PNGs were **pixel-identical** across the Pillow 11 → 12 commit — only the compressed bytes changed
+- Keep the `git add` list **explicit**: enumerate build outputs, never `git add -A`. Only what the build produced should be committed; when a generator starts writing a new path, add that path to the list
+- A failed CI run leaves the live site on the last successful `_site/` artifact — the repo can be fully up to date while the deployed page is stale. Verify a shipped fix with `curl` against the live URL, not by reading the working tree
 - Uses `git pull --rebase -X theirs origin master` before push (with fallback conflict resolution for generated files) to handle concurrent changes
 - `git config --global --add safe.directory` required (Docker checkout owned by root, CI runs as UID 1001)
 - `actions/configure-pages@v5` runs AFTER the commit step (running it before breaks git credential helpers)
@@ -441,13 +447,13 @@ These appear when `\makeatletter`/`\makeatother` is not wrapping `\AtBeginDocume
 If embed pages break mid-section, check that `\global\@colht=\textheight` and `\global\@colroom=\textheight` are set in the `\AtBeginDocument` hook. The LaTeX kernel sets these from `\textheight` before hooks fire, and the output routine uses `\@colroom` to reset `\vsize` on every page break.
 
 ### Article pages log `Uncaught ReferenceError: getPdfVariant is not defined`
-**Status**: known, pre-existing, **not fixed** (as of 2026-11-12). PDFs still render, so it is easy to mistake for harmless console noise — it is not.
+**Status**: **fixed 2026-11-27** in `article-template.html.j2` — `getPdfVariant()` was hoisted out of the `adobe_dc_view_sdk.ready` callback into the outer script scope. PDFs still rendered with the bug present, so it was easy to mistake for harmless console noise — it was not.
 
-**Cause**: in `article-template.html.j2`, `getPdfVariant()` is declared at line ~47 *inside* the `adobe_dc_view_sdk.ready` callback, so it is function-scoped to that callback. The resize IIFE at the bottom of the page (~line 138) calls it from the outer scope and throws on load.
+**Cause**: `getPdfVariant()` was declared *inside* the `adobe_dc_view_sdk.ready` callback, so it was function-scoped to that callback. The resize IIFE at the bottom of the page calls it from the outer scope and threw on load. Timing mattered too: the IIFE runs synchronously at parse time, while Adobe's `ready` event fires later, so even a globally assigned function created inside that callback would have been too late.
 
-**Consequence**: the handler that reloads the page when the viewport crosses a variant breakpoint (600 px, 1023 px) never installs. Resizing a desktop window down to phone width keeps serving the desktop `-embed.pdf` instead of switching to `-embedmobile.pdf`, so the responsive variants only ever take effect on a fresh load at that size.
+**Consequence**: the handler that reloads the page when the viewport crosses a variant breakpoint (600 px, 1023 px) never installed. Resizing a desktop window down to phone width kept serving the desktop `-embed.pdf` instead of switching to `-embedmobile.pdf`, so the responsive variants only ever took effect on a fresh load at that size.
 
-**Fix when someone gets to it**: hoist `getPdfVariant()` above the `adobe_dc_view_sdk.ready` callback (or attach it to `window`) so both call sites see it, then rebuild all articles — changing the template alone does not update existing `index.html` files.
+**Generated pages**: changing the template alone does not update existing `index.html` files. The four article pages must be rebuilt (locally or by CI on the next push) before the fix appears on the live site.
 
 ## Proofreading
 
@@ -463,6 +469,7 @@ Recurring catches (2026-10): `maintanence`, `CHristians`, split words (`shoul db
 
 ## Notes for Editing
 
+- The maintainer runs `./build.sh` themselves; agents should not rebuild unless explicitly asked
 - Documents are **drafts** — "The Problem" and "The Solution" sections may be skeletal
 - `\scripture` is defined but not yet used; `\biblever` is used in `reach_men_reach_families` and heavily in `reflections_on_capital_punishment`, always called directly from inside footnote text rather than through `\scripture`
 - `verse`, `gmverse`, and `alltt` packages are loaded but may be unused

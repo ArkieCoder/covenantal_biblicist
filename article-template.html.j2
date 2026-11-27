@@ -43,13 +43,16 @@
 
   <script src="https://acrobatservices.adobe.com/view-sdk/viewer.js"></script>
   <script type="text/javascript">
-    document.addEventListener("adobe_dc_view_sdk.ready", function () {
-      function getPdfVariant() {
-        if (window.matchMedia("(max-width: 599px)").matches) return "embedmobile";
-        if (window.matchMedia("(max-width: 1023px)").matches) return "embedtablet";
-        return "embed";
-      }
+    // Defined in the outer script scope so the resize IIFE at the bottom of
+    // the page can call it too. It must be available before the Adobe SDK's
+    // ready event fires, not only inside that callback.
+    function getPdfVariant() {
+      if (window.matchMedia("(max-width: 599px)").matches) return "embedmobile";
+      if (window.matchMedia("(max-width: 1023px)").matches) return "embedtablet";
+      return "embed";
+    }
 
+    document.addEventListener("adobe_dc_view_sdk.ready", function () {
       var variant = getPdfVariant();
       // Absolute, not relative: the Adobe viewer downloads the PDF from inside
       // its own HTTPS iframe, so on a page served over plain HTTP a relative
