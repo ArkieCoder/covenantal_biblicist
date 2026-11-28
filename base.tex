@@ -42,6 +42,11 @@
 \newcommand{\biblever}[1]{(\textsc{\MakeLowercase{#1}})}
 \newcommand{\texit}{\textit}
 
+%% In embed builds, \section{...} starts a new page by default.
+%% \NoEmbedSectionBreak suppresses the next section's page break.
+\newif\ifskipembedsectionbreak
+\newcommand{\NoEmbedSectionBreak}{\skipembedsectionbreaktrue}
+
 \newcommand{\grk}[1]{{\fontencoding{LGR}\selectfont #1\fontencoding{T1}\selectfont}}
 \newcommand{\heb}[1]{{\fontencoding{HE8}\fontfamily{david}\selectfont #1}}
 
@@ -122,6 +127,19 @@
 
 \ifdefined\embedversion
   \AtBeginDocument{\pagestyle{empty}}
+
+  \NewCommandCopy{\OriginalSection}{\section}
+  \RenewDocumentCommand{\section}{s o m}{%
+    \ifskipembedsectionbreak
+      \skipembedsectionbreakfalse
+    \else
+      \IfBooleanTF{#1}{}{\newpage}%
+    \fi
+    \IfBooleanTF{#1}
+      {\OriginalSection*{#3}}
+      {\IfNoValueTF{#2}{\OriginalSection{#3}}{\OriginalSection[#2]{#3}}}%
+  }
+
   \makeatletter
   \AtBeginDocument{%
     \pdfpageheight=16000pt

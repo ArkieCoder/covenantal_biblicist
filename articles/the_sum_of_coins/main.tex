@@ -29,7 +29,6 @@ The classic "coin sum" problem was popularized in modern times by mathematician 
 The inspiration for this write up was Project Euler Problem \#31,\footcite{euler31} which uses coins from the United Kingdom.  Given these coins, the pitiful human solving the problem must conjure up the number of ways these coins can total up to \pounds2, or 200\textcent.
 \end{abstract}
 
-\ifdefined\embedversion\newpage\fi
 \section{L33+c0d3 Rant}
 A cursory search of the Interwebs found a number of solutions to the coin sum problem having various $O()$ values, such as the recursive solution, the dynamic programming solution, and the space-optimized dynamic programming solution.  So, finding a solution that could actually solve the problem in near-constant time was not a big problem.  
 
@@ -39,7 +38,6 @@ What I found difficult to comprehend, in addition to how the common solutions wo
 
 I immediately apprehended \textit{that} the software solutions I found online worked to find the answer, but I could not explain \textit{how} they worked.  My suspicion is that most people asking these questions in interviews, as well as most people being interviewed, are also ill-equipped to make such explanations.  I make this conjecture for two reasons: 1) I have been keenly observing human nature for somewhere in the neighborhood of half a century, and 2) the explanations I found online were largely unsatisfying, full of unproductive hand-waving, or, even worse, statements such as "just memorize these formulas and you'll be fine".\footnote{\textit{N.B.} -- I wrote this article in mid-2025, but am editing it in late 2026 to prepare it for publication on my blog.  As of right now, I've been using AI agents to write code exclusively for nearly a year.  Most programmers are in the same boat, making such interview gymnastics seem even more silly.}
 
-\ifdefined\embedversion\newpage\fi
 \section{Generating Functions}
 I will not make the attempt here to wax eloquent on generating functions.  Suffice it to say 1) they are weird, and 2) they aren't real functions in the sense that you are ever going to plug anything into $x$ and compute the result.  Generating functions are a mathematical trick which probably could have gotten you burned at the stake in some New England towns I could mention at certain points in history.  They are very powerful, and leverage the mystery of mathematics to make sense out of just about any series of numbers, or combinations of series of numbers.  Folks like Knuth,\footcite{concrete} Polya, Harris,\footcite{harris} and others have done a much better job than I could ever do of explaining these critters, and they seem to actually enjoy it quite a bit.  Consider the following polynomial:
 \begin{center}
@@ -51,10 +49,10 @@ $G(x) = \sum_{i=0}^{\infty} a_nx^n$
 \end{center}
 Now, believe it or not, we can \textit{encode} any sequence we like into this generating function by setting the sequence equal to $a_0 ... a_n$, and then the exponents of each term will tell us the position of the coefficient in the sequence.  You don't need to necessarily know any of the mathematical properties underlying a particular sequence, but you can still use generating functions to determine properties of the sequence, extrapolate sequence elements you don't yet know, or combine sequences to determine properties of their combinations.  That's all fun and junk, but we're not exactly going to do that today.
 
-\ifdefined\embedversion\newpage\fi
 \section{Polya's Problem Statement}
 Given typical American currency options (pennies, nickels, dimes, quarters, and half-dollars), and a putatively infinite supply of each, how many ways are there to arrive at an amount of 50\textcent \,\,using these coins?  What about \$1?  Like many problems in this class, it \textit{sounds} simple, until you start putting pencil to paper to actually solve it.
 
+\NoEmbedSectionBreak
 \section{Polya's Construction}
 George Polya, in the aforementioned article published in 1956 titled "On Picture-Writing", set the coin sum problem up to be solved with generating functions where the coefficients of the function correspond to the ways to arrive at a certain value $n$, where $n$ is the exponent of each term $x^n$.
 
@@ -333,7 +331,6 @@ $\{1,5,10,25,50\}$ & 1 & 1 & 1 & 1 & 1 & 2 & 2 & 2 & 2 & 2 & 4 & 4 & 4 & 4 & 4 &
 \vspace{2em}
 I \textit{do} apologize for showing the entire table like that, and I can assure you it is not from a lack of modesty that I do so.  Neither Polya nor Knuth showed the whole table, and the holes in the table resulted in quizzical looks and uncertain sentiment from yours truly.  I am attempting to be \textit{very explicit} because this problem really stumped me for quite a while, and I'm betting it has stumped others who saw things they didn't think were obvious, but kept reading things like \textit{obviously, it follows that ...} which didn't get them any closer to comprehension.  At least I like to think that there are those out there as thick as me.  Maybe I'm just imagining those people are out there just to make myself feel better.  Oh, bother.
 
-\ifdefined\embedversion\newpage\fi
 \section{Software Solutions}
 If you manually worked out that entire table in the previous section by hand, kudos to you.  I did not.  I used a modern machine known as a \textit{computer}, a wonderful machine which has inspired the following verses:
 \begin{verse}
@@ -463,6 +460,7 @@ This problem is squarely in the field of combinatorics, although it is not a sim
 
 I say all this to say that this is a \textit{hard} problem.  But, with clever mathematical simplifications, we can master the entire solution space without involving ourselves in a bunch of tedium simply by asking a computer (nicely!) to do the monotonous addition and tabulation for us.  
 
+\NoEmbedSectionBreak
 \section{Ad Fontes}
 In addition to the resources cited above, I also scoured many websites and YouTube videos too numerous to mention, and, alas, I did not keep track of them, so I could not mention them even if I wanted to.\footnote{I do not.} For the code samples, I used ChatGPT and modified the output for the sake of consistency.  In order to get a full-orbed understanding of this problem and its history, I highly recommend checking out the original source material.
 

@@ -91,7 +91,7 @@ After article builds, `build.sh` runs:
 The embed build compiles with `\def\embedversion{}`:
 - `\pagestyle{empty}` suppresses headers/footers; the shared hook lives in `base.tex`
 - `\pdfpageheight=16000pt` and `\textheight=15500pt` create tall pages so TeX never breaks mid-section
-- Explicit `\ifdefined\embedversion\newpage\fi` markers in the article sources start selected sections on a fresh page; these are not applied uniformly to every `\section`
+- A patched `\section` starts each normal section on a fresh page; `\NoEmbedSectionBreak` in an article suppresses the next break
 - `set-cropbox.py` uses Ghostscript bbox detection + pikepdf to set per-page CropBox and MediaBox
 
 ### Embed LaTeX Internals (`base.tex`)
@@ -114,6 +114,8 @@ The embed version uses `\AtBeginDocument` hooks to override TeX's page dimension
 **Why `\makeatletter`/`\makeatother` is required**: By the time `\AtBeginDocument` tokens are tokenized, earlier packages have executed `\makeatother`, so `@` has catcode 12 (other). Without the wrapper, `\@colht` is tokenized as `\@` (spacefactor command) + `colht` (literal text), producing visible "colht" artifacts in the PDF output. This is the same issue that caused the "opcolopcol" artifact.
 
 **Why `\@colht`/`\@colroom` must be set**: The LaTeX kernel's `\document` macro sets `\@colht`/`\@colroom`/`\vsize` from `\textheight` at line 9637 of `latex.ltx`, *before* `\AtBeginDocument` hooks fire. Without these overrides, `\textheight` would be 15500pt but `\@colht`/`\@colroom` would remain at ~686pt, causing the output routine's `\global \vsize \@colroom` to revert `\vsize` on every page break. TeX's max dimension is 16384pt, so `\pdfpageheight=16000pt` is the practical ceiling.
+
+**Section breaks**: The embed block copies the class-defined `\section` with `\NewCommandCopy` and wraps it with `\RenewDocumentCommand`. Unstarred sections issue `\newpage` by default; `\section*` does not, so auxiliary headings such as a bibliography or list of figures are unaffected. `\NoEmbedSectionBreak` is a one-shot global flag consumed by the next `\section` call, whether starred or unstarred. It is defined outside the embed conditional so article sources containing it still compile in desktop builds. Only `the_sum_of_coins` currently uses it, for `Polya's Construction` and `Ad Fontes`.
 
 ### CropBox Logic (`set-cropbox.py`)
 - `pad = 2` (tight to content bounds)
@@ -494,6 +496,7 @@ Recurring catches (2026-10): `maintanence`, `CHristians`, split words (`shoul db
 ## Notes for Editing
 
 - The maintainer runs `./build.sh` themselves; agents should not rebuild unless explicitly asked
+- In embed builds, `\section{...}` starts a new page automatically; use `\NoEmbedSectionBreak` immediately before a section only when it must share the previous embed page
 - Documents are **drafts** — "The Problem" and "The Solution" sections may be skeletal
 - `\scripture` is defined but not yet used; `\biblever` is used in `reach_men_reach_families` and heavily in `reflections_on_capital_punishment`, always called directly from inside footnote text rather than through `\scripture`
 - `verse`, `gmverse`, and `alltt` packages are loaded but may be unused
