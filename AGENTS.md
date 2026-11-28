@@ -89,9 +89,9 @@ After article builds, `build.sh` runs:
 
 ### Embed Version
 The embed build compiles with `\def\embedversion{}`:
-- `\pagestyle{empty}` suppresses headers/footers
+- `\pagestyle{empty}` suppresses headers/footers; the shared hook lives in `base.tex`
 - `\pdfpageheight=16000pt` and `\textheight=15500pt` create tall pages so TeX never breaks mid-section
-- `\newpage` before each `\section` starts content on a fresh page
+- Explicit `\ifdefined\embedversion\newpage\fi` markers in the article sources start selected sections on a fresh page; these are not applied uniformly to every `\section`
 - `set-cropbox.py` uses Ghostscript bbox detection + pikepdf to set per-page CropBox and MediaBox
 
 ### Embed LaTeX Internals (`base.tex`)
@@ -328,13 +328,14 @@ The card abstract is lifted straight out of `main.tex` — there is no `abstract
 
 ### Preamble Organization (`base.tex`)
 1. `\documentclass[justified, nobib]{tufte-handout}`
-2. Package loading block
-3. Custom field formats (QR codes)
-4. Custom commands
-5. Base geometry override
-6. Conditional mobile/tablet font-size blocks
-7. Conditional embed page-dimension overrides
-8. `\input{main.tex}` (article-specific content starts here)
+2. Package loading block, including the shared `\addbibresource{references.bib}` (resolved from each article's build directory)
+3. Shared defaults (`\date{}` and `\extrafloats{100}`)
+4. Custom field formats (QR codes)
+5. Custom commands
+6. Base geometry override
+7. Conditional mobile/tablet font-size blocks
+8. Conditional embed overrides, including the shared `\pagestyle{empty}` hook and page dimensions
+9. `\input{main.tex}` (article-specific title/author and content start here)
 
 ## Custom Commands
 

@@ -4,6 +4,9 @@
 \usepackage{alltt}
 \usepackage{marginfix}
 \usepackage[style=verbose]{biblatex}
+
+\addbibresource{references.bib}
+
 \usepackage{qrcode}
 \usepackage[fontsize=9pt]{fontsize}
 \usepackage[T1]{fontenc}
@@ -19,6 +22,9 @@
 \usepackage{culmus}
 \AtBeginDocument{\fontencoding{T1}\selectfont}
 \linespread{1.25}
+
+\date{}
+\extrafloats{100}
 
 %% QR codes instead of URLs in citations
 \DeclareFieldFormat{url}{
@@ -115,6 +121,7 @@
 \fi
 
 \ifdefined\embedversion
+  \AtBeginDocument{\pagestyle{empty}}
   \makeatletter
   \AtBeginDocument{%
     \pdfpageheight=16000pt
