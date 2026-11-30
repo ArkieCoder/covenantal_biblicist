@@ -6,7 +6,7 @@
     <description>Theological papers on complementarian ministry and church governance</description>
     <language>en</language>
     <atom:link href="https://covenantalbiblicist.unitedentropy.com/feed.xml" rel="self" type="application/rss+xml" />
-    <lastBuildDate>Sat, 28 Nov 2026 15:25:04 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 29 Nov 2026 14:40:10 +0000</lastBuildDate>
     <item>
       <title>Reflections on Capital Punishment</title>
       <link>https://covenantalbiblicist.unitedentropy.com/articles/reflections_on_capital_punishment/</link>
@@ -206,7 +206,7 @@
 <h1 id="generating-functions">Generating Functions</h1>
 <p>I will not make the attempt here to wax eloquent on generating functions. Suffice it to say 1) they are weird, and 2) they aren’t real functions in the sense that you are ever going to plug anything into <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math> and compute the result. Generating functions are a mathematical trick which probably could have gotten you burned at the stake in some New England towns I could mention at certain points in history. They are very powerful, and leverage the mystery of mathematics to make sense out of just about any series of numbers, or combinations of series of numbers. Folks like Knuth, Polya, Harris, and others have done a much better job than I could ever do of explaining these critters, and they seem to actually enjoy it quite a bit. Consider the following polynomial:</p>
 <div class="center">
-<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>a</mi><mn>01</mn></msub><mo>+</mo><msub><mi>a</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>…</mi><mo>+</mo><msub><mi>a</mi><mi>n</mi></msub><msup><mi>x</mi><mi>n</mi></msup></mrow><annotation encoding="application/x-tex">G(x) = a_01 + a_1x + a_2x^2 + \ldots + a_nx^n</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>a</mi><mn>0</mn></msub><mn>1</mn><mo>+</mo><msub><mi>a</mi><mn>1</mn></msub><mi>x</mi><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mi>…</mi><mo>+</mo><msub><mi>a</mi><mi>n</mi></msub><msup><mi>x</mi><mi>n</mi></msup></mrow><annotation encoding="application/x-tex">G(x) = a_01 + a_1x + a_2x^2 + \ldots + a_nx^n</annotation></semantics></math></p>
 </div>
 <p>Or, if you prefer a summation:</p>
 <div class="center">
