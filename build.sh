@@ -31,7 +31,7 @@ build_article() {
     cd "$dir" || exit 1
 
     # Generate article index.html from Jinja2 template
-    "$RENDER" "$TEMPLATE_DIR" "$TEMPLATE" "$name" > index.html
+    "$RENDER" "$TEMPLATE_DIR" "$TEMPLATE" "$name" > index.html.tmp && mv index.html.tmp index.html
 
     export TEXINPUTS="$SCRIPT_DIR:$TEXINPUTS"
 
@@ -101,7 +101,7 @@ assemble_site() {
   done
 
   # Render and copy about page
-  "$RENDER" "$SCRIPT_DIR" "about.html.j2" "" > "$SITE_DIR/about.html"
+  "$RENDER" "$SCRIPT_DIR" "about.html.j2" "" > "$SITE_DIR/about.html.tmp" && mv "$SITE_DIR/about.html.tmp" "$SITE_DIR/about.html"
 
   # Copy article artifacts
   for dir in "$ARTICLES_DIR"/*/; do

@@ -1,8 +1,7 @@
 # CI uses OS packages in texlive/texlive:latest (Debian): python3-pil, python3-yaml, python3-jinja2, python3-pikepdf, pandoc
-# For local development, install as needed via pip or your OS package manager:
-# pikepdf
-# Jinja2
-# PyYAML
-# Pillow
-
-Pillow==10.4.0
+# For local development:
+#   python3 -m pip install --user --break-system-packages -r requirements.txt
+pikepdf
+Jinja2
+PyYAML
+Pillow>=11
