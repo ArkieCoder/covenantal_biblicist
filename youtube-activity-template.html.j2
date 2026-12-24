@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Activity - Covenantal Biblicist</title>
+  <link rel="canonical" href="{{ site_url }}/youtube-activity.html" />
+  <link rel="alternate" type="application/rss+xml" title="Covenantal Biblicist" href="{{ site_url }}/feed.xml" />
+  <link rel="stylesheet" href="css/style.css">
+  <script data-goatcounter="https://covenantbiblicist.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <div id="header">
+    <h1><a href="index.html">Covenantal Biblicist</a></h1>
+    <a href="about.html" class="header-about-link">About</a>
+  </div>
+  <div id="content">
+    <div class="channel-strip">
+      <div class="chan-title">Youtube Activity</div>
+      <div class="chan-desc">{{ channel.description }}</div>
+      <a href="{{ channel.url }}" class="chan-link" target="_blank" rel="noopener">Visit channel (@pianodude798)</a>
+      <div class="chan-stats">
+        <span><b>{{ channel.statistics.videoCount }}</b> videos</span>
+        <span><b>{{ channel.statistics.viewCount | int }}</b> total views</span>
+        <span><b>{{ channel.statistics.subscriberCount | int }}</b> subscribers</span>
+        <span>Channel since {{ channel.publishedAt[:10] | datefmt }}</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <input type="text" id="search" placeholder="Search by title or playlist...">
+      <table class="activity-table">
+        <thead>
+          <tr>
+            <th onclick="sortTable('date')" data-col="date">Date/Time (UTC) <span class="sortdir" id="sortdir-date">▼</span></th>
+            <th onclick="sortTable('title')" data-col="title">Title <span class="sortdir" id="sortdir-title"></span></th>
+            <th>Playlist(s)</th>
+            <th style="width:8rem;">PDF</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for row in activity_rows %}
+          <tr data-date="{{ row.date_iso }}" data-title="{{ row.title | e }}" data-playlists="{{ (row.playlists | join(', ')) | e }}">
+            <td class="act-datetime">{{ row.date_display }}</td>
+            <td class="act-title"><a href="{{ row.url }}" target="_blank" rel="noopener">{{ row.title }}</a></td>
+            <td class="act-playlists">
+              {% if row.playlists %}
+                {% for pl in row.playlists %}
+                  <a href="https://www.youtube.com/playlist?list={{ pl_id_for(pl) }}" target="_blank" rel="noopener">{{ pl }}</a>{% if not loop.last %}, {% endif %}
+                {% endfor %}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td class="act-pdf">
+              {% if row.pdf_url %}
+                <a href="{{ row.pdf_url }}" target="_blank" rel="noopener" class="act-pdf-link">📄 PDF</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="no-results" id="no-results">No uploads match your search.</div>
+    </div>
+  </div>
+
+<script>
+  // Build a map from playlist title -> playlist id for the activity-page links.
+  var plMap = {};
+  {% for pl in playlists %}
+  plMap["{{ pl.title | e }}"] = "{{ pl.id }}";
+  {% endfor %}
+  function pl_id_for(title) { return plMap[title] || ""; }
+
+  var currentSortCol = "date";
+  var currentSortDir = "desc";
+  var rows = Array.from(document.querySelectorAll(".activity-table tbody tr"));
+  function sortTable(col) {
+    if (currentSortCol === col) {
+      currentSortDir = currentSortDir === "asc" ? "desc" : "asc";
+    } else {
+      currentSortCol = col;
+      currentSortDir = "asc";
+    }
+    document.querySelectorAll(".activity-table th .sortdir").forEach(function(el){ el.textContent = ""; });
+    var dirEl = document.getElementById("sortdir-" + col);
+    if (dirEl) dirEl.textContent = currentSortDir === "asc" ? "▲" : "▼";
+    rows.sort(function(a, b) {
+      var av = a.getAttribute("data-" + col);
+      var bv = b.getAttribute("data-" + col);
+      if (col === "date") {
+        av = new Date(av).getTime(); bv = new Date(bv).getTime();
+      } else {
+        av = (av || "").toLowerCase(); bv = (bv || "").toLowerCase();
+      }
+      var c = av < bv ? -1 : av > bv ? 1 : 0;
+      return currentSortDir === "asc" ? c : -c;
+    });
+    rows.forEach(function(r) { r.parentNode.appendChild(r); });
+  }
+  function filterTable() {
+    var q = document.getElementById("search").value.toLowerCase();
+    var visible = 0;
+    rows.forEach(function(r) {
+      var match = r.getAttribute("data-title").toLowerCase().indexOf(q) !== -1 ||
+                  r.getAttribute("data-playlists").toLowerCase().indexOf(q) !== -1;
+      r.style.display = match ? "" : "none";
+      if (match) visible++;
+    });
+    document.getElementById("no-results").style.display = visible === 0 ? "block" : "none";
+  }
+  document.getElementById("search").addEventListener("input", filterTable);
+</script>
+  <div class="build-id" data-build-id="{{ build_id }}" data-build-iso="" data-gc-path="/youtube-activity.html"><span class="build-id-text">Build ID: {{ build_id }}</span> &middot; <span class="views">Views: --</span></div>
+  <script src="js/visitor-count.js"></script>
+</body>
+</html>

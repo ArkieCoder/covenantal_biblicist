@@ -94,7 +94,7 @@ assemble_site() {
 
   # Copy root index and syndication files
   cp "$SCRIPT_DIR/index.html" "$SITE_DIR/"
-  for f in feed.xml sitemap.xml robots.txt; do
+  for f in feed.xml sitemap.xml robots.txt youtube-activity.html youtube-content.html; do
     if [ -f "$SCRIPT_DIR/$f" ]; then
       cp "$SCRIPT_DIR/$f" "$SITE_DIR/"
     fi
@@ -147,6 +147,7 @@ fi
 python3 "$SCRIPT_DIR/generate_index.py"
 python3 "$SCRIPT_DIR/generate_tags.py"
 python3 "$SCRIPT_DIR/generate_syndication.py"
+python3 "$SCRIPT_DIR/generate_youtube.py"
 
 # Assemble site for deployment
 assemble_site

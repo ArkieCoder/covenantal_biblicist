@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Content - Covenantal Biblicist</title>
+  <link rel="canonical" href="{{ site_url }}/youtube-content.html" />
+  <link rel="alternate" type="application/rss+xml" title="Covenantal Biblicist" href="{{ site_url }}/feed.xml" />
+  <link rel="stylesheet" href="css/style.css">
+  <script data-goatcounter="https://covenantbiblicist.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+  <div id="header">
+    <h1><a href="index.html">Covenantal Biblicist</a></h1>
+    <a href="about.html" class="header-about-link">About</a>
+  </div>
+  <div id="content">
+    <div class="channel-strip">
+      <div class="chan-title">Youtube Content</div>
+      <div class="chan-desc">{{ channel.description }}</div>
+      <a href="{{ channel.url }}" class="chan-link" target="_blank" rel="noopener">Visit channel (@pianodude798)</a>
+      <div class="chan-stats">
+        <span><b>{{ channel.statistics.videoCount }}</b> videos</span>
+        <span><b>{{ channel.statistics.viewCount | int }}</b> total views</span>
+        <span><b>{{ channel.statistics.subscriberCount | int }}</b> subscribers</span>
+        <span>Channel since {{ channel.publishedAt[:10] | datefmt }}</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <p style="font-size:0.9rem;color:var(--meta-color);margin-bottom:1rem;">Click a playlist to expand and see its videos in order.</p>
+
+      {% for pl in top_level %}
+      {% set vlist = pl_ordered[pl.id] %}
+      <div class="playlist-section" id="pl-{{ pl.id | replace('-', '_') | lower }}">
+        <div class="playlist-header" onclick="togglePlaylist(this)">
+          <span class="caret">▶</span>
+          <h3>{{ pl.title }}</h3>
+          <span class="pl-count">{{ vlist | length }} video{% if vlist | length != 1 %}s{% endif %}</span>
+          <a href="{{ pl.url }}" target="_blank" rel="noopener" class="pl-link">Open on YouTube</a>
+        </div>
+        <div class="playlist-body">
+        {% for v in vlist %}
+          <div class="playlist-video">
+            <div class="pl-body">
+              <a href="{{ v.url }}" target="_blank" rel="noopener" class="pl-title">{{ v.title }}</a>
+              <span class="pl-meta">{{ v.durationSeconds | fmtdur }} &middot; {{ v.viewCount | int }} views{% if v.likeCount | int >= 1 %} &middot; 👍 {{ v.likeCount | int }}{% endif %}</span>
+              {% if v.internetArchiveLinks %}
+                <a href="{{ v.internetArchiveLinks[0] }}" target="_blank" rel="noopener" class="pl-pdf">PDF</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      {% if unfiled %}
+      <div class="playlist-section" id="pl-unfiled">
+        <div class="playlist-header" onclick="togglePlaylist(this)">
+          <span class="caret">▶</span>
+          <h3>Unfiled</h3>
+          <span class="pl-count">{{ unfiled | length }} video{% if unfiled | length != 1 %}s{% endif %}</span>
+          <span class="pl-link">Not in a playlist</span>
+        </div>
+        <div class="playlist-body">
+        {% for v in unfiled %}
+          <div class="playlist-video">
+            <div class="pl-body">
+              <a href="{{ v.url }}" target="_blank" rel="noopener" class="pl-title">{{ v.title }}</a>
+              <span class="pl-meta">{{ v.durationSeconds | fmtdur }} &middot; {{ v.viewCount | int }} views{% if v.likeCount | int >= 1 %} &middot; 👍 {{ v.likeCount | int }}{% endif %}</span>
+              {% if v.internetArchiveLinks %}
+                <a href="{{ v.internetArchiveLinks[0] }}" target="_blank" rel="noopener" class="pl-pdf">PDF</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+<script>
+  function togglePlaylist(header) {
+    var section = header.parentElement;
+    var expanded = section.classList.toggle("expanded");
+    var caret = section.querySelector(".caret");
+    caret.textContent = expanded ? "\u25BC" : "\u25B6";
+  }
+</script>
+  <div class="build-id" data-build-id="{{ build_id }}" data-build-iso="" data-gc-path="/youtube-content.html"><span class="build-id-text">Build ID: {{ build_id }}</span> &middot; <span class="views">Views: --</span></div>
+  <script src="js/visitor-count.js"></script>
+</body>
+</html>
