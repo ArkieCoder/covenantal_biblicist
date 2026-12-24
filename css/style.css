@@ -46,15 +46,14 @@ body {
 #header h1 a:hover {
   text-decoration: underline;
 }
-.header-about-link {
+#header nav .header-about-link {
   color: rgba(255,255,255,0.6);
-  text-decoration: none;
   font-size: 0.7rem;
   font-variant: small-caps;
   letter-spacing: 0.08em;
-  margin-top: 0.15rem;
+  text-decoration: none;
 }
-.header-about-link:hover {
+#header nav .header-about-link:hover {
   color: #fff;
   text-decoration: underline;
 }
@@ -77,10 +76,9 @@ body {
   text-decoration: underline;
 }
 #header nav {
-  position: absolute;
-  right: 1.5rem;
-  top: 50%;
-  transform: translateY(-50%);
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 #header nav a {
   color: #ccc;
@@ -88,7 +86,6 @@ body {
   font-size: 0.9rem;
   font-variant: small-caps;
   letter-spacing: 0.05em;
-  margin-left: 1.5rem;
 }
 #header nav a:hover {
   color: #fff;
