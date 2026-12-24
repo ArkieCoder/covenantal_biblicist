@@ -86,6 +86,11 @@
   marginparwidth=11pc,
   bottom=0.5in
 }
+\ifdefined\embedversion\else
+  % Print-only: deepen the bottom margin so the last-page printable footer
+  % (rule + QR code) sits below the text block and never collides with body text.
+  \geometry{bottom=1.3in}
+\fi
 
 \ifdefined\mobileversion
   \makeatletter
@@ -225,13 +230,13 @@
     \ifnum\value{page}=\getpagerefnumber{LastPage}%
       % Full-width rule ABOVE the footer
       \AtPageLowerLeft{%
-        \put(0pt, \dimexpr 1in + \hoffset + \oddsidemargin + 0.054in + 12mm\relax){%
+        \put(0pt, \dimexpr 1in + \hoffset + \oddsidemargin - 0.15in + 0.054in + 12mm\relax){%
           \rule{\paperwidth}{0.4pt}%
         }%
       }%
       % QR code and text BELOW the rule
       \AtPageLowerLeft{%
-        \put(\dimexpr 1in + \hoffset + \oddsidemargin\relax, \dimexpr 1in + \hoffset + \oddsidemargin + 0.0in\relax){%
+        \put(\dimexpr 1in + \hoffset + \oddsidemargin - 0.15in\relax, \dimexpr 1in + \hoffset + \oddsidemargin - 0.15in\relax){%
           \begin{minipage}[c][\printftrqrcodeheight][c]{\printftrqrcodeheight}%
             \qrcode[height=\printftrqrcodeheight, level=H]{\articleurl}%
           \end{minipage}%
