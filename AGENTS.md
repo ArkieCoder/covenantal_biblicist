@@ -124,6 +124,23 @@ The embed version uses `\AtBeginDocument` hooks to override TeX's page dimension
 
 **Section breaks**: The embed block copies the class-defined `\section` with `\NewCommandCopy` and wraps it with `\RenewDocumentCommand`. Unstarred sections issue `\newpage` by default; `\section*` does not, so auxiliary headings such as a bibliography or list of figures are unaffected. `\NoEmbedSectionBreak` is a one-shot global flag consumed by the next `\section` call, whether starred or unstarred. It is defined outside the embed conditional so article sources containing it still compile in desktop builds. Only `the_sum_of_coins` currently uses it, for `Polya's Construction` and `Ad Fontes`.
 
+### Print Footer (desktop only)
+
+The desktop (non-embed) variant draws a printable footer on the last page only (`base.tex`), via `eso-pic`'s `\AddToShipoutPictureBG`, gated on `page = LastPage`. It consists of a full-width rule plus a QR code and article URL, and is suppressed entirely in embed builds (`\ifdefined\embedversion`).
+
+**Footer collision remediation**: if body text on the last page runs into the footer rule/QR code, do **not** use `\enlargethispage` — shrinking one page's text height can push content onto a new page, stranding the fix on a non-last page and forcing manual recomputation. Instead:
+
+1. Widen the bottom margin on the print variant only, in `base.tex`:
+   ```latex
+   \ifdefined\embedversion\else
+     \geometry{bottom=1.3in}
+   \fi
+   ```
+   This lifts the text-block bottom edge above the footer zone on every print page without changing `\textheight`, so pagination stays stable and the footer stays on the true last page.
+2. Shift the footer's absolute drawing offsets downward by the same amount (the two `\put(...)` y-coordinates in the `\AddToShipoutPictureBG` block) so the rule + QR block sit clear of the text block.
+
+This is set-and-forget: it protects every current and future article with zero per-article iteration.
+
 ### CropBox Logic (`set-cropbox.py`)
 - `pad = 2` (tight to content bounds)
 - `TOP_PAD = 15` — adds 15pt of padding above content on each page
@@ -190,6 +207,9 @@ Mobile/tablet variants share the same geometry as desktop (`base.tex` default `\
 - **Activity page** (`youtube-activity.html`): sortable/searchable table of public uploads only (`playlistItem` events excluded). Columns: Date/Time (UTC), Title (linked to YouTube), Playlist(s) (linked), 📄 PDF link when the description references an Internet Archive PDF. First two columns are sortable; a search box filters by title or playlist name
 - **Content page** (`youtube-content.html`): top-level playlists only (chapter-level playlists like "I Timothy 1" are excluded since their parent playlist is also listed). Each playlist is expandable/collapsible; videos render in their actual YouTube playlist order. An "Unfiled" section lists public videos not in any top-level playlist. Each video row shows title, duration, views, 👍 likes (≥1 only), and PDF link. Private/unlisted videos are excluded everywhere
 - Both pages reuse the site's gunmetal header, Georgia serif typography, and Build ID footer; no inter-page nav links (handled separately)
+- **Cross-links**: each page's channel title links to the other — content page shows "(see YouTube Activity)", activity page shows "(see YouTube Content)"
+- **Styling**: YouTube-specific CSS rules (`.channel-strip`, `.playlist-section`, `.pl-*`, `.chan-*`, `.build-id`, plus a 768px media query) live in `css/style.css` under `/* === YouTube Pages === */`. Do not inline them per-page; the external stylesheet is shared with article pages.
+- The deploy `git add` list includes `youtube-activity.html youtube-content.html` so CI never leaves them unstaged (see CI/CD).
 
 ### Feed discovery
 - All five HTML templates include `<link rel="alternate" type="application/rss+xml" title="Covenantal Biblicist" href="{{ site_url }}/feed.xml">`
