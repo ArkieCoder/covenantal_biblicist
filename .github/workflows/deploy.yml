@@ -43,7 +43,7 @@ jobs:
           # "cannot pull with rebase: You have unstaged changes" below.
           git status --porcelain
           git add articles/*/*.pdf articles/*/*.html index.html tags/ assets/og/ assets/fb/ \
-            feed.xml sitemap.xml robots.txt
+            feed.xml sitemap.xml robots.txt youtube-activity.html youtube-content.html
           git diff --cached --quiet && echo "No changes to commit" && exit 0
           git commit -m "ci: update built artifacts [skip ci]"
           git fetch origin master

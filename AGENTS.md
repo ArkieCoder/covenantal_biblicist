@@ -23,11 +23,17 @@
 ├── generate_index.py                 # Root index.html generator
 ├── generate_tags.py                  # Tag index + per-tag page generator
 ├── generate_syndication.py           # RSS feed, sitemap, robots.txt (uses pandoc)
+├── generate_youtube.py               # YouTube activity + content pages from youtube_export.json
 ├── generate_og_images.py             # OG cards, FB cover + profile picture (Pillow)
 ├── article-template.html.j2          # Per-article PDF viewer template
 ├── index-template.html.j2            # Root index template (search/sort/cards)
 ├── tag-index-template.html.j2        # Tag listing page template
 ├── tag-page-template.html.j2         # Per-tag article listing template
+├── youtube-activity-template.html.j2   # Jinja2 template: sortable/searchable upload activity table
+├── youtube-content-template.html.j2    # Jinja2 template: expandable top-level playlists + unfiled
+├── youtube-activity.html               # Generated: sortable/upload activity page
+├── youtube-content.html                # Generated: playlist + unfiled video listing
+└── youtube_export.json                 # Imported from flatio repo (yt_export.py output); part of this repo
 ├── css/style.css                     # Shared stylesheet
 ├── js/tagcloud.js                    # Spiral placement tag cloud algorithm
 ├── js/visitor-count.js               # GoatCounter view count + build ID display
@@ -76,6 +82,7 @@ After article builds, `build.sh` runs:
 - `generate_index.py` → `index.html`
 - `generate_tags.py` → `tags/index.html` + `tags/{tag}/index.html`
 - `generate_syndication.py` → `feed.xml` + `sitemap.xml` + `robots.txt`
+- `generate_youtube.py` → `youtube-activity.html` + `youtube-content.html`
 - `assemble_site()` → copies everything into `_site/`
 
 ### Build Script Internals
@@ -175,6 +182,14 @@ Mobile/tablet variants share the same geometry as desktop (`base.tex` default `\
 - `sitemap.xml`: sitemap 0.9 covering root, `/about.html`, published article pages, `/tags/`, and every tag page; `<lastmod>` comes from metadata dates; PDFs are excluded
 - `robots.txt`: `Allow: /` plus a `Sitemap:` URL
 - Accepts an optional output directory for scratch validation: `python3 generate_syndication.py /tmp/syndication-check`
+
+### YouTube Pages (`generate_youtube.py`)
+
+- Runs after `generate_syndication.py` in `build.sh`; reads `youtube_export.json` at the repo root and writes `youtube-activity.html` and `youtube-content.html`, which `assemble_site()` copies into `_site/`
+- `youtube_export.json` is produced by `yt_export.py` in the `flatio` repo (YouTube Data API v3 export) and must be manually copied into this repo before building. It is part of this repo
+- **Activity page** (`youtube-activity.html`): sortable/searchable table of public uploads only (`playlistItem` events excluded). Columns: Date/Time (UTC), Title (linked to YouTube), Playlist(s) (linked), 📄 PDF link when the description references an Internet Archive PDF. First two columns are sortable; a search box filters by title or playlist name
+- **Content page** (`youtube-content.html`): top-level playlists only (chapter-level playlists like "I Timothy 1" are excluded since their parent playlist is also listed). Each playlist is expandable/collapsible; videos render in their actual YouTube playlist order. An "Unfiled" section lists public videos not in any top-level playlist. Each video row shows title, duration, views, 👍 likes (≥1 only), and PDF link. Private/unlisted videos are excluded everywhere
+- Both pages reuse the site's gunmetal header, Georgia serif typography, and Build ID footer; no inter-page nav links (handled separately)
 
 ### Feed discovery
 - All five HTML templates include `<link rel="alternate" type="application/rss+xml" title="Covenantal Biblicist" href="{{ site_url }}/feed.xml">`
@@ -403,7 +418,7 @@ Both patterns live in `articles/the_sum_of_coins/main.tex` and are reusable:
 - `ADOBE_CLIENT_ID` injected from GitHub secret
 - Python deps installed via OS packages: `python3-pil`, `python3-yaml`, `python3-jinja2`, `python3-pikepdf`, plus `pandoc` for the feed generator
 - Builds all articles, runs Pagefind for search indexing
-- Commits built artifacts back to repo with `[skip ci]`: `articles/*/*.pdf`, `articles/*/*.html`, `index.html`, `tags/`, `assets/og/`, `assets/fb/`, `feed.xml`, `sitemap.xml`, `robots.txt`
+- Commits built artifacts back to repo with `[skip ci]`: `articles/*/*.pdf`, `articles/*/*.html`, `index.html`, `tags/`, `assets/og/`, `assets/fb/`, `feed.xml`, `sitemap.xml`, `robots.txt`, `youtube-activity.html`, `youtube-content.html`
 - **Every build output must be in that `git add` list.** `git pull --rebase` refuses to run on a dirty worktree, so an unstaged generated file fails the step with the opaque `error: cannot pull with rebase: You have unstaged changes` (exit 128) rather than naming the file. `assets/` was missing from the list from the workflow's creation until 2026-11-12; it only started mattering once `generate_og_images.py` was repaired, because before that the generator was dying silently and the PNGs never changed
 - A `git status --porcelain` runs just before the `git add` for exactly this reason — if the step ever fails again, that line names the culprit
 - `assets/` churns by design: CI installs Debian's `python3-pil` (12.x, from Debian *testing*) while local builds use Pillow 11.x, and `optimize=True` in `generate_og_images.py` re-deflates the PNGs with whatever zlib the platform ships. The first CI run after a local build therefore commits a binary-only diff for those files. Verified 2026-11-12: all six PNGs were **pixel-identical** across the Pillow 11 → 12 commit — only the compressed bytes changed
