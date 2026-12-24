@@ -58,6 +58,12 @@ body {
   color: #fff;
   text-decoration: underline;
 }
+.nav-sep {
+  color: rgba(255,255,255,0.35);
+  font-size: 0.7rem;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+}
 .footer-about-link {
   font-size: 0.65rem;
   font-variant: small-caps;
@@ -413,8 +419,9 @@ body {
   opacity: 0;
   transition: transform 0.3s ease, opacity 0.3s ease;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
+  gap: 0.6rem;
 }
 #footer-title a {
   color: #f5f5f5;
